@@ -14,11 +14,13 @@ concurrency:
   group: "pages"
   cancel-in-progress: true
 
+# ⚠️ 上げる（build）と公開する（deploy）は、ジョブを分けておく。
+#    1 つのジョブで続けて走らせると、上げた直後に公開の段が成果物を探しにいき、
+#    まだ一覧に出ていなくて「No artifacts named "github-pages" were found」で落ちることがある。
+#    2026-11-29、1 つのジョブの Quoridor・tsubomi-learning・KANA_Master がこれで落ちた
+#    （Quoridor は 3 回続けて落ち、直したアプリが公開されなかった）。分けてあるものは落ちていない。
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,6 +39,14 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: './dist'
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
